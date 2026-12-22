@@ -1,0 +1,547 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf,BoldItalicFont=lmsans10-boldoblique.otf]
+  \setmonofont{lmmono10-regular.otf}
+\fi
+\usepackage[ngerman]{babel}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{4pt}
+\graphicspath{{bilder/}{../src/main/resources/catchthebug/bilder/}}
+
+\newcommand{\screenshot}[3]{%
+  \begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=#1]{#2}}
+    \caption{#3}
+  \end{figure}}
+
+\newenvironment{anforderungen}
+  {\begin{description}[leftmargin=3.2em,labelwidth=2.6em,labelsep=0.6em,font=\normalfont,itemsep=2pt]}
+  {\end{description}}
+
+\newcommand{\userstory}[6]{%
+  \begin{center}
+  \begin{tabular}{|p{3.2cm}|p{8.8cm}|}
+    \hline
+    \textbf{User Story #1} & \textbf{#2} \\
+    \hline
+    Rolle & #3 \\
+    Aktion & #4 \\
+    Ziel & #5 \\
+    Akzeptanzkriterien & #6 \\
+    \hline
+  \end{tabular}
+  \end{center}
+  \vspace{4pt}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{3.2cm}
+  {\LARGE\bfseries Projektdokumentation\par}
+  \vspace{0.9cm}
+  {\Large Projektname: \textbf{Catch the Bug}\par}
+  \vspace{3.6cm}
+  {\large\bfseries Programmierprojekt 3. Semester BIN\par}
+  \vspace{2.4cm}
+  {\large Student/in: \textbf{Paul Schaper}\par}
+  {\large Matrikelnummer: \textbf{1845981}\par}
+  {\large Datum: \textbf{22. Dezember 2026}\par}
+  \vfill
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\newpage
+
+\section{Überblick}
+
+\subsection{Projektbeschreibung}
+\textbf{Catch the Bug} ist ein Lernspiel für die Spielesammlung darkIT und funktioniert wie
+Whack-a-Mole. In neun Löchern tauchen kurz Viren, Trojaner und Phishing-Links auf, die man
+wegklicken muss. Dazwischen kommen aber auch Firewalls, Virenscanner und eigene Dateien. Wer
+so ein gutes Programm trifft, verliert ein Leben und bekommt kurz erklärt, wofür es da ist. Im
+Level Schwer stürzt außerdem einmal der Computer ab, und man muss schnell auf Reboot klicken.
+Die Kinder lernen dabei ein paar Begriffe aus der IT-Sicherheit kennen.
+
+\subsection{Projektdetails}
+\begin{itemize}
+  \item \textbf{Projektname:} Catch the Bug (Teil von darkIT)
+  \item \textbf{Zeitraum:} WS 2026/2027
+  \item \textbf{Zielgruppe:} Kinder und Jugendliche im Alter von 6 bis 14 Jahren
+  \item \textbf{Technologie:} Desktop-Anwendung in Java 21 (Swing)
+\end{itemize}
+
+\subsection{Architektur}
+Das Projekt hat den üblichen Maven-Aufbau mit \texttt{src/main/java},
+\texttt{src/main/resources} für Bilder und Sounds und \texttt{src/test/java} für die Tests.
+Der Code ist in zwei Pakete aufgeteilt:
+{\sloppy
+\begin{itemize}
+  \item \texttt{catchthebug.logik}: \texttt{CatchTheBugSpiel} (Spielablauf), \texttt{Spielfeld},
+        \texttt{SpielElement} mit \texttt{Schaedling} und \texttt{NuetzlichesProgramm},
+        \texttt{CrashEvent}, \texttt{Bestenliste}, \texttt{BestenlistenEintrag} und die Enums
+        \texttt{Schwierigkeit} und \texttt{SpielZustand}.
+  \item \texttt{catchthebug.gui}: \texttt{CatchTheBugPanel} (wechselt die Ansichten per
+        \texttt{CardLayout}), \texttt{HauptmenuePanel}, \texttt{SpielPanel}, \texttt{GameOverPanel},
+        \texttt{BestenlistePanel}, \texttt{CrashOverlay}, die beiden Dialoge, der
+        \texttt{SoundPlayer} und die Hilfsklasse \texttt{Design} für Farben, Schriften und Bilder.
+\end{itemize}\par}
+{\sloppy Die Logik benutzt kein Swing. Sie meldet sich über das Interface \texttt{SpielListener}
+beim \texttt{SpielPanel}. Ein Swing-Timer ruft alle 50\,ms \texttt{tick(50)} auf, eigene Threads
+gibt es nicht. Für darkIT reicht \texttt{new CatchTheBugPanel(zurueck)}, wobei \texttt{zurueck}
+ein \texttt{Runnable} ist, das zur Sammlung zurückführt. Zum Testen gibt es das eigene Fenster
+\texttt{CatchTheBugStart}. Klassen und Abläufe entsprechen dem Klassen- und Sequenzdiagramm.
+Vor die Paketnamen habe ich noch \texttt{catchthebug} gesetzt, damit sich die Spiele beim
+Zusammenführen nicht in die Quere kommen.\par}
+
+\section{Anforderungen}
+
+\subsection{Funktionale Anforderungen}
+\begin{anforderungen}
+  \item[FA1] Der Nutzer wählt im Hauptmenü Leicht, Mittel oder Schwer und startet ein Spiel.
+  \item[FA2] Das Spielfeld hat 3\,$\times$\,3 Löcher, in denen zufällig Elemente auftauchen.
+  \item[FA3] Ein getroffener Schädling gibt Punkte (Virus 10, Trojaner 15, Phishing-Link 20).
+  \item[FA4] Ein getroffenes gutes Programm kostet ein Leben. Das Spiel hält an und zeigt eine Erklärung.
+  \item[FA5] Eine Runde dauert 60 Sekunden, man hat 3 Leben.
+  \item[FA6] Im Level Schwer gibt es pro Runde einen System-Crash. Wer in 3 Sekunden 5-mal auf
+             Reboot klickt, bekommt 50 Bonuspunkte, sonst ist ein Leben weg.
+  \item[FA7] Bei Treffer, Fehlklick, Crash und Spielende gibt es einen Sound.
+  \item[FA8] Am Ende werden Punkte, gefangene Bugs und verschonte Programme angezeigt.
+  \item[FA9] Mit einem Top-10-Ergebnis kann man sich in die Bestenliste eintragen. Sie wird in einer Datei gespeichert.
+  \item[FA10] Es gibt Regeln, Pause, einen Ton-Button und den Weg zurück ins Menü.
+\end{anforderungen}
+
+\subsection{Nicht-funktionale Anforderungen}
+\begin{anforderungen}
+  \item[NFA1] Große Buttons und klare Bilder, damit auch Sechsjährige zurechtkommen.
+  \item[NFA2] Klicks werden ohne spürbare Verzögerung (unter 100\,ms) verarbeitet.
+  \item[NFA3] Logik und Oberfläche sind getrennt, die Logik lässt sich ohne GUI testen.
+  \item[NFA4] Schnelles Klicken, leere Namen oder fehlende Dateien bringen das Spiel nicht zum Absturz.
+  \item[NFA5] Das Spiel lässt sich als \texttt{JPanel} in darkIT einbauen.
+\end{anforderungen}
+
+\section{User Stories}
+
+\userstory{1}{Spiel starten}{Ein Spieler}
+  {Ich möchte ein Level auswählen und loslegen}
+  {Um so schwer zu spielen, wie ich es mir zutraue}
+  {Drei Level im Menü; nach „Spielen“ startet eine Runde mit 0 Punkten, 3 Leben und 60 Sekunden}
+
+\userstory{2}{Virus zerschlagen}{Ein Spieler}
+  {Ich möchte auf Schädlinge klicken}
+  {Um Punkte zu sammeln}
+  {Ein Treffer gibt Punkte, spielt einen Sound und zeigt kurz einen Stern}
+
+\userstory{3}{Lern-Feedback}{Entwickler}
+  {Ich möchte das Spiel anhalten, wenn ein gutes Programm getroffen wird}
+  {Damit das Kind versteht, wofür zum Beispiel eine Firewall gut ist}
+  {Popup mit Bild und Erklärung, ein Leben weniger, nach „Weiter“ geht es weiter}
+
+\userstory{4}{System-Crash}{Ein Spieler}
+  {Ich möchte einen Absturz durch schnelles Klicken beheben}
+  {Um Bonuspunkte zu bekommen}
+  {5 Klicks in 3 Sekunden geben 50 Punkte, sonst ein Leben weniger}
+
+\userstory{5}{Bestenliste}{Ein Spieler}
+  {Ich möchte mich nach einer guten Runde eintragen}
+  {Um mich mit anderen zu vergleichen}
+  {Bei einem Top-10-Ergebnis gibt es ein Namensfeld, danach wird die Bestenliste angezeigt}
+
+\newpage
+\section{Prototype Screens}
+
+\subsection{Hauptmenü und Levelauswahl}
+\screenshot{0.82\textwidth}{1_menue.png}{Hauptmenü mit Highscore und Levelauswahl}
+
+\textbf{Beschreibung:} Im Hauptmenü stehen der Titel, der Highscore und die Levelauswahl.
+Von hier kommt man zum Spiel, zu den Regeln, zur Bestenliste und zurück zu darkIT.
+
+\textbf{Design-Entscheidungen:}
+\begin{itemize}
+  \item Keine Untermenüs, nach zwei Klicks läuft das Spiel
+  \item Der Highscore steht gleich oben, das soll motivieren
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{lccc}
+  \toprule
+  \textbf{Eigenschaft} & \textbf{Leicht} & \textbf{Mittel} & \textbf{Schwer} \\
+  \midrule
+  Anzeigedauer eines Elements & 2{,}2\,s & 1{,}6\,s & 1{,}1\,s \\
+  Neues Element alle & 1{,}0\,s & 0{,}75\,s & 0{,}55\,s \\
+  Höchstens gleichzeitig sichtbar & 2 & 3 & 4 \\
+  System-Crash & nein & nein & ja \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Die Werte stehen alle im Enum \texttt{Schwierigkeit} und können dort angepasst werden.
+
+\subsection{Regeln}
+\screenshot{0.6\textwidth}{2_regeln.png}{Regel-Dialog}
+
+\textbf{Beschreibung:} Ein Dialog erklärt kurz, was man anklicken soll, wie viele Punkte es
+gibt und was beim Crash passiert. Rot und Grün für Böse und Gut tauchen hier schon auf.
+
+\subsection{Spielfeld}
+\screenshot{0.82\textwidth}{3_spiel.png}{Spielfeld im Level Schwer}
+
+\textbf{Beschreibung:} In der Statusleiste oben stehen Level, Punkte, Leben und Zeit,
+rechts daneben Pause, Ton und Beenden. Darunter ist das Raster mit den neun Löchern.
+
+\screenshot{0.82\textwidth}{4_treffer.png}{Gelber Stern nach einem Treffer}
+
+\textbf{Design-Entscheidungen:}
+\begin{itemize}
+  \item Schädlinge sind rot, lila oder orange und gucken böse, gute Programme sind beige oder grün und lächeln
+  \item Über dem Spielfeld wird der Mauszeiger zum Hammer
+  \item Nach einem Treffer ist für 300\,ms ein gelber Stern zu sehen
+  \item In den letzten 10 Sekunden wird die Zeit rot
+\end{itemize}
+Bei Pause wird das Spielfeld ausgeblendet und der Button heißt „Weiter“.
+
+\subsection{Lern-Feedback}
+\screenshot{0.5\textwidth}{5_lernfeedback.png}{Lern-Popup nach einem Fehlklick}
+
+\textbf{Beschreibung:} Trifft man ein gutes Programm, bleibt die Zeit stehen und ein Popup
+zeigt, was man erwischt hat und wofür es gut ist. Erst nach „Weiter“ geht es weiter. War es
+das letzte Leben, kommt danach der Game-Over-Bildschirm.
+
+\textbf{Design-Entscheidungen:}
+\begin{itemize}
+  \item Das getroffene Bild wird groß gezeigt, damit man es wiedererkennt
+  \item Das Popup geht nur über „Weiter“ zu, damit die Erklärung nicht einfach weggeklickt wird
+\end{itemize}
+
+\subsection{System-Crash}
+\screenshot{0.82\textwidth}{6_crash.png}{System-Crash mit Reboot-Button}
+
+\textbf{Beschreibung:} Im Level Schwer stürzt der Computer einmal pro Runde ab, irgendwann
+zwischen Sekunde 15 und 45. Die Elemente verschwinden, der Hintergrund flackert blau und
+schwarz, und in der Mitte ist ein großer Reboot-Button. Darüber stehen die fehlenden Klicks
+und die Restzeit. Die Spielzeit läuft während des Crashs nicht weiter.
+
+\subsection{Game Over}
+\screenshot{0.82\textwidth}{7_gameover.png}{Ergebnis mit Namenseingabe}
+
+\textbf{Design-Entscheidungen:}
+\begin{itemize}
+  \item Punkte groß in der Mitte, darunter eine kleine Statistik
+  \item Das Namensfeld gibt es nur, wenn es für die Top 10 reicht, sonst einen aufmunternden Satz
+  \item Mit „Nochmal“ startet man gleich wieder im selben Level
+\end{itemize}
+
+\subsection{Bestenliste}
+\screenshot{0.82\textwidth}{8_bestenliste.png}{Bestenliste}
+
+\textbf{Beschreibung:} Die zehn besten Ergebnisse mit Platz, Name, Punkten und Datum. Gespeichert
+wird in \texttt{\textasciitilde/.darkit/catchthebug\_bestenliste.txt}. Die Namen im Bild sind
+Testdaten.
+
+\section{Benutzerfluss}
+
+\subsection{Hauptfluss: Eine typische Spielrunde}
+\begin{enumerate}
+  \item Nutzer öffnet das Spiel in darkIT und sieht das Hauptmenü.
+  \item Optional liest er die Regeln.
+  \item Er wählt ein Level und klickt auf „Spielen“.
+  \item Er klickt Schädlinge weg und sammelt Punkte.
+  \item Trifft er ein gutes Programm, kommt das Lern-Popup.
+  \item Im Level Schwer stürzt einmal der Computer ab.
+  \item Nach 60 Sekunden oder ohne Leben ist das Spiel vorbei.
+  \item Er trägt sich in die Bestenliste ein und geht zurück ins Menü.
+\end{enumerate}
+
+\subsection{Ablaufdiagramm}
+\begin{center}
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners=3pt, fill=blue!7, minimum width=3.2cm, minimum height=0.75cm, font=\small},
+    pfeil/.style={-{Stealth[length=2mm]}},
+    beschr/.style={font=\scriptsize}]
+  \node[box] (menue) {Hauptmenü};
+  \node[box, right=3.2cm of menue] (regeln) {Regeln};
+  \node[box, below=1.1cm of menue] (spiel) {Spiel läuft};
+  \node[box, right=3.2cm of spiel] (feedback) {Lern-Popup};
+  \node[box, below=1.7cm of feedback] (crash) {System-Crash};
+  \node[box, below=3.0cm of spiel] (gameover) {Game Over};
+  \node[box, below=1.1cm of gameover] (liste) {Bestenliste};
+
+  \draw[pfeil] ([yshift=2pt]menue.east) -- ([yshift=2pt]regeln.west);
+  \draw[pfeil] ([yshift=-2pt]regeln.west) -- ([yshift=-2pt]menue.east);
+  \draw[pfeil] ([xshift=-4pt]menue.south) -- node[left, beschr] {Spielen} ([xshift=-4pt]spiel.north);
+  \draw[pfeil] ([xshift=4pt]spiel.north) -- node[right, beschr] {Beenden} ([xshift=4pt]menue.south);
+  \draw[pfeil] ([yshift=2pt]spiel.east) -- node[above, beschr] {gutes Programm} ([yshift=2pt]feedback.west);
+  \draw[pfeil] ([yshift=-2pt]feedback.west) -- node[below, beschr] {Weiter} ([yshift=-2pt]spiel.east);
+  \draw[pfeil] ([yshift=-7pt]spiel.east) -- node[pos=0.6, above, beschr, sloped] {nur Schwer} ([yshift=4pt]crash.west);
+  \draw[pfeil] ([yshift=-4pt]crash.west) -- node[pos=0.45, below, beschr, sloped] {behoben / nach 3\,s} (spiel.south east);
+  \draw[pfeil] ([xshift=-8pt]spiel.south) -- node[left, beschr] {60\,s oder 0 Leben} ([xshift=-8pt]gameover.north);
+  \draw[pfeil] (gameover.south) -- node[left, beschr] {Eintragen} (liste.north);
+  \draw[pfeil] (gameover.west) -- ++(-1.4,0) |- node[pos=0.25, left, beschr] {Nochmal} (spiel.west);
+  \draw[pfeil] (liste.east) -- ++(7.2,0) |- node[pos=0.25, right, beschr] {Zurück} ([yshift=0.8cm]menue.north) -- (menue.north);
+\end{tikzpicture}
+\end{center}
+Von Game Over kommt man außerdem über „Hauptmenü“ direkt zurück.
+
+\section{Design- und Style Guidelines}
+
+\subsection{Farbpalette}
+\begin{center}
+\begin{tabular}{|l|l|p{7.2cm}|}
+  \hline
+  \textbf{Farbe} & \textbf{RGB-Werte} & \textbf{Verwendung} \\
+  \hline
+  Dunkelgrau & 65, 65, 65 & Spielfeld, graue Buttons \\
+  Anthrazit & 45, 45, 45 & Statusleiste \\
+  Hellgrau & 240, 240, 240 & Menü, Game Over, Bestenliste, Regeln \\
+  Beige & 245, 245, 220 & Gute Programme, Lern-Popup \\
+  Grün & 40, 170, 70 & Gute Programme, „Spielen“, „Weiter“, „Eintragen“ \\
+  Rot & 200, 50, 50 & Viren, Highscore, Punkte, Herzen, „Beenden“, Reboot \\
+  Lila & 130, 60, 170 & Trojaner \\
+  Orange & 235, 110, 50 & Phishing-Link \\
+  Blau & 30, 60, 160 & Crash-Bildschirm (flackert mit Schwarz) \\
+  Textgrau & 40, 40, 40 & Text \\
+  Hellrot & 255, 120, 120 & Zeit in den letzten 10 Sekunden \\
+  \hline
+\end{tabular}
+\end{center}
+Im GUI-Prototyp stand noch reines Grün (0, 255, 0). Darauf war weiße Schrift aber schlecht zu
+lesen, deshalb ist das Grün jetzt dunkler.
+
+\subsection{Typographie}
+\begin{itemize}
+  \item \textbf{Schrift:} \texttt{SansSerif}, Statusleiste in \texttt{Monospaced}
+  \item \textbf{Titel:} 40\,pt, fett
+  \item \textbf{Überschriften und Highscore:} 26\,pt, fett
+  \item \textbf{Buttons:} 18\,pt, fett, weiß
+  \item \textbf{Fließtext:} 18\,pt
+  \item \textbf{Punkte und Zeit:} 22\,pt, \texttt{Monospaced}, fett, weiß
+\end{itemize}
+
+\subsection{Komponenten-Spezifikationen}
+\textbf{Fenster:} 1000\,$\times$\,680\,px
+
+\textbf{Spielfeld:}
+\begin{itemize}
+  \item Raster 3\,$\times$\,3 mit 15\,px Abstand
+  \item Loch-Buttons 130\,$\times$\,130\,px, Bilder 120\,$\times$\,120\,px
+  \item Takt 50\,ms, das erste Element kommt nach 0{,}5\,s
+  \item Hammer-Cursor 32\,$\times$\,32\,px
+\end{itemize}
+
+\textbf{Sonstiges:}
+\begin{itemize}
+  \item Flache, einfarbige Buttons mit Hand-Cursor
+  \item Reboot-Button 260\,$\times$\,90\,px
+  \item Herzen 28\,$\times$\,28\,px, Logo 96\,$\times$\,96\,px
+  \item Namensfeld 220\,$\times$\,42\,px, gespeichert werden höchstens 15 Zeichen
+\end{itemize}
+
+\textbf{Bilder:} Es gibt 13 PNG-Bilder: \texttt{virus}, \texttt{trojaner}, \texttt{phishing},
+\texttt{firewall}, \texttt{virenscanner}, \texttt{datei}, \texttt{loch}, \texttt{treffer},
+\texttt{crash}, \texttt{logo}, \texttt{hammer}, \texttt{herz} und \texttt{herz\_leer}. Sie sind
+aus einfachen Formen aufgebaut und wurden mit einem Python-Skript (Pillow) gezeichnet, das mit
+KI-Unterstützung entstanden ist (siehe Anhang~\ref{sec:ki}). Fremde Bilder werden nicht benutzt, Lizenzen
+sind also kein Thema.
+
+\textbf{Audio:} Fünf kurze WAV-Dateien (22{,}05\,kHz, 16\,Bit, mono), ebenfalls per Skript erzeugt:
+\begin{itemize}
+  \item \texttt{treffer.wav} (200\,ms): steigender Ton beim Treffer
+  \item \texttt{fehler.wav} (350\,ms): tiefer Ton bei Fehlklick und verpasstem Crash
+  \item \texttt{crash.wav} (410\,ms): Rauschen beim Absturz
+  \item \texttt{reboot.wav} (50\,ms): Klick auf Reboot
+  \item \texttt{ende.wav} (600\,ms): kleine Melodie bei behobenem Crash und am Spielende
+\end{itemize}
+Mit dem Ton-Button kann man alles stumm schalten. Fehlt eine Datei, läuft das Spiel ohne Ton weiter.
+
+\section{Test-Szenarien}
+
+\subsection{Automatisierte Tests}
+Die Logik wird mit JUnit 5 getestet (\texttt{./build.sh}). Es gibt 24 Tests,
+alle laufen durch. 12 davon sind in \texttt{CatchTheBugSpielTest} und prüfen den Spielablauf,
+Fehlklicks, Pause, den Crash und wildes Klicken. \texttt{BestenlisteTest} (6) prüft Speichern,
+Laden, Namen und kaputte Zeilen, dazu kommen \texttt{SpielfeldTest} (4) und
+\texttt{CrashEventTest} (2). Die Oberfläche habe ich zusätzlich mit einem kleinen Testprogramm
+automatisch durchgeklickt, daher stammen auch die Bilder in Abschnitt~4.
+
+\subsection{Szenario 1: Virus zerschlagen}
+\textbf{Schritte:}
+\begin{enumerate}
+  \item Spiel auf Leicht starten
+  \item Auf einen Virus klicken
+\end{enumerate}
+\textbf{Erwartetes Ergebnis:} Der Virus verschwindet, ein Stern blitzt auf, Sound, 10 Punkte mehr.
+
+\subsection{Szenario 2: Gutes Programm getroffen}
+\textbf{Schritte:}
+\begin{enumerate}
+  \item Spiel starten
+  \item Auf eine Firewall, einen Virenscanner oder eine Datei klicken
+\end{enumerate}
+\textbf{Erwartetes Ergebnis:} Fehler-Sound, ein Herz wird grau, das Popup kommt und die Zeit
+steht. Nach „Weiter“ geht es weiter, beim letzten Leben kommt Game Over.
+
+\subsection{Szenario 3: System-Crash beheben}
+\textbf{Schritte:}
+\begin{enumerate}
+  \item Spiel auf Schwer starten und warten, bis der Bildschirm flackert
+  \item In 3 Sekunden fünfmal auf Reboot klicken
+\end{enumerate}
+\textbf{Erwartetes Ergebnis:} Das Flackern hört auf und es gibt 50 Punkte. Klickt man nicht,
+ist nach 3 Sekunden ein Leben weg.
+
+\subsection{Szenario 4: In die Bestenliste eintragen}
+\textbf{Schritte:}
+\begin{enumerate}
+  \item Eine Runde mit genug Punkten beenden
+  \item Namen eingeben und auf „Eintragen“ klicken
+\end{enumerate}
+\textbf{Erwartetes Ergebnis:} Die Bestenliste mit dem neuen Eintrag erscheint. Ohne Namen wird
+„Unbekannt“ gespeichert, lange Namen werden nach 15 Zeichen abgeschnitten.
+
+\subsection{Testfälle aus der Projektplanung}
+\begin{center}
+\small
+\begin{tabular}{|l|p{5.2cm}|p{4.6cm}|l|}
+  \hline
+  \textbf{ID} & \textbf{Ablauf} & \textbf{Geprüft mit} & \textbf{Ergebnis} \\
+  \hline
+  T1 & Im Level Leicht auf einen Virus klicken & GUI-Durchlauf, JUnit & ok \\
+  T2 & Auf ein leeres Loch klicken & JUnit & ok \\
+  T3 & Auf eine Firewall klicken & GUI-Durchlauf, JUnit & ok \\
+  T4 & Mit dem letzten Leben ein gutes Programm treffen & JUnit & ok \\
+  T5 & Beim Crash fünfmal schnell auf Reboot klicken & GUI-Durchlauf, JUnit & ok \\
+  T6 & Beim Crash nichts tun & JUnit & ok \\
+  T7 & Leeren oder sehr langen Namen eintragen & JUnit & ok \\
+  T8 & Bestenlisten-Datei vor dem Start löschen & JUnit & ok \\
+  T9 & Wild überall klicken & JUnit (2000 Takte) & ok \\
+  T10 & Spiel fünfmal öffnen und schließen & GUI-Durchlauf im Testfenster & ok \\
+  \hline
+\end{tabular}
+\end{center}
+T10 ist bisher nur im eigenen Fenster getestet. In darkIT wird das nach dem Zusammenführen nachgeholt.
+
+\section{Probleme und Erkenntnisse}
+
+\subsection{Erfolge}
+\begin{itemize}
+  \item Weil die Logik zuerst fertig war, konnte sie früh getestet werden
+  \item Alle Muss-, Soll- und Kann-Punkte aus der Planung sind drin
+\end{itemize}
+
+\subsection{Gelöste Probleme}
+\begin{itemize}
+  \item \textbf{Problem:} In der Statusleiste wurden „Punkte“ und „Zeit“ abgeschnitten.\\
+        \textbf{Lösung:} \texttt{FlowLayout} statt \texttt{GridLayout} und ein etwas breiteres Fenster.
+  \item \textbf{Problem:} Das Lern-Popup ist modal und hat den Klick blockiert, der es geöffnet hat.\\
+        \textbf{Lösung:} Es wird mit \texttt{SwingUtilities.invokeLater} erst nach dem Klick geöffnet.
+  \item \textbf{Problem:} Ein Semikolon im Namen hätte die Bestenlisten-Datei kaputt gemacht.\\
+        \textbf{Lösung:} Semikolons werden ersetzt, kaputte Zeilen beim Laden übersprungen.
+  \item \textbf{Problem:} Alle Spiele der Sammlung hätten die Pakete \texttt{gui} und \texttt{logik}.\\
+        \textbf{Lösung:} Oberpaket \texttt{catchthebug} davor.
+\end{itemize}
+
+\subsection{Zukünftige Verbesserungen}
+\begin{itemize}
+  \item Kleine Animation beim Auftauchen der Elemente, wie im GUI-Prototyp geplant
+  \item Mehr Schädlinge, zum Beispiel Spam-Mails oder Ransomware
+  \item Mit dem Team klären, wo die Bestenliste gespeichert wird (offene Frage F-02)
+  \item Neben Rot und Grün noch Symbole für Leute mit Farbsehschwäche
+\end{itemize}
+
+\section{Fazit}
+Catch the Bug ist ein einfaches Whack-a-Mole-Spiel, bei dem Kinder nebenbei lernen, was Viren,
+Trojaner und Phishing sind und warum man Firewall und Virenscanner in Ruhe lassen sollte. Die
+Logik ist von der Oberfläche getrennt und getestet, und das Spiel kann als \texttt{JPanel} in
+darkIT eingebaut werden.
+
+\appendix
+
+\section{Spielelemente}
+\begin{center}
+\begin{tabular}{|c|l|l|l|c|}
+  \hline
+  \textbf{Bild} & \textbf{Element} & \textbf{Art} & \textbf{Punkte} & \textbf{Anteil} \\
+  \hline
+  \raisebox{-0.35\height}{\includegraphics[height=1.1cm]{virus.png}} & Virus & Schädling & 10 & 30\,\% \\
+  \raisebox{-0.35\height}{\includegraphics[height=1.1cm]{trojaner.png}} & Trojaner & Schädling & 15 & 20\,\% \\
+  \raisebox{-0.35\height}{\includegraphics[height=1.1cm]{phishing.png}} & Phishing-Link & Schädling & 20 & 20\,\% \\
+  \raisebox{-0.35\height}{\includegraphics[height=1.1cm]{firewall.png}} & Firewall & gutes Programm & $-1$ Leben & 10\,\% \\
+  \raisebox{-0.35\height}{\includegraphics[height=1.1cm]{virenscanner.png}} & Virenscanner & gutes Programm & $-1$ Leben & 10\,\% \\
+  \raisebox{-0.35\height}{\includegraphics[height=1.1cm]{datei.png}} & Eigene Datei & gutes Programm & $-1$ Leben & 10\,\% \\
+  \hline
+\end{tabular}
+\end{center}
+Der Anteil gibt an, wie oft ein neues Element von dieser Art ist. Jedes gute Programm hat seinen
+eigenen Erklärungstext im Popup.
+
+\section{Technische Details}
+\textbf{Voraussetzungen:}
+\begin{itemize}
+  \item Java 21 oder neuer
+  \item Nur die Java-Standardbibliothek (Swing, Java Sound)
+  \item Tests: JUnit 5 (\texttt{junit-platform-console-standalone-1.11.4} im Ordner \texttt{lib})
+\end{itemize}
+
+\textbf{Bauen und Starten:}
+\begin{itemize}
+  \item Bauen und Testen: \texttt{./build.sh}
+  \item Starten: \texttt{java -jar out/CatchTheBug.jar}
+  \item In darkIT: \texttt{new CatchTheBugPanel(zurueck)}
+\end{itemize}
+
+\section{KI-Protokoll}\label{sec:ki}
+Hier steht, wofür ich KI-Werkzeuge benutzt habe, was ich davon übernommen habe und wie ich
+die Ergebnisse geprüft habe.
+
+\textbf{Werkzeug:} Claude (Anthropic)
+
+\subsection*{Eintrag 1: Bilder}
+\begin{tabular}{@{}>{\bfseries}p{3.3cm}p{11.6cm}@{}}
+Datum & Dezember 2026 \\
+Eingabe & Erstelle einfache, eigene Bilder für Catch the Bug: Virus, Trojaner, Phishing-Link,
+Firewall, Virenscanner, Datei, Loch, Treffer, Crash, Logo, Hammer-Cursor und Herzen. Die Farben
+sollen ungefähr zum GUI-Prototyp passen. \\
+Ergebnis & Ein Python-Skript mit Pillow, das die 13 PNG-Bilder aus einfachen Formen zeichnet
+(\texttt{doku/bilder\_und\_sounds.py}). \\
+Übernommen & Alle 13 Bilder. Beim Treffer-Bild habe ich das Plus-Zeichen entfernen lassen, weil
+es neben der Punkteanzeige überflüssig war. \\
+Geprüft & Jedes Bild einzeln angeschaut, im Spiel in der richtigen Größe getestet und die Farben
+mit dem GUI-Prototyp verglichen. \\
+\end{tabular}
+
+\subsection*{Eintrag 2: Sounds}
+\begin{tabular}{@{}>{\bfseries}p{3.3cm}p{11.6cm}@{}}
+Datum & Dezember 2026 \\
+Eingabe & Erstelle fünf kurze Soundeffekte für Treffer, Fehler, System-Crash, Spielende und
+Reboot. \\
+Ergebnis & Das gleiche Skript erzeugt fünf WAV-Dateien (22{,}05\,kHz, 16\,Bit, mono) aus
+einfachen Tönen und Rauschen. \\
+Übernommen & Alle fünf Sounds ohne Änderungen. \\
+Geprüft & Alle Dateien lassen sich in Java als \texttt{Clip} laden und werden an der richtigen
+Stelle im Spiel abgespielt. Fehlt eine Datei, läuft das Spiel ohne Ton weiter. \\
+\end{tabular}
+
+\end{document}

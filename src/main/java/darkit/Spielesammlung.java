@@ -1,0 +1,68 @@
+package darkit;
+
+import catcher.gui.GameWindow;
+import catchthebug.gui.CatchTheBugPanel;
+import de.gatekeeper.app.GatekeeperPanel;
+
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+
+public class Spielesammlung extends JFrame {
+    private final Hauptmenue menue = new Hauptmenue();
+
+    public Spielesammlung() {
+        super("darkIT");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        menue.spielHinzufuegen("Catch the Bug",
+                "Klicke Viren und Trojaner weg. Aber lass deine eigenen Dateien in Ruhe!",
+                () -> zeigeSpiel("Catch the Bug", new CatchTheBugPanel(this::zeigeMenue)));
+        menue.spielHinzufuegen("Gatekeeper",
+                "Kontrolliere die Tickets am Stadion und lass keine gefälschten Tickets durch.",
+                () -> zeigeSpiel("Gatekeeper", new GatekeeperPanel(this::zeigeMenue)));
+        menue.spielHinzufuegen("Passwort Catcher",
+                "Fange die sicheren Passwörter und weiche den schwachen aus.",
+                () -> zeigeFenster(new GameWindow(this::zurueckAusFenster)));
+        menue.setBeendenAktion(() -> System.exit(0));
+        menue.setFehlerAktion(this::startFehler);
+
+        setContentPane(menue);
+        pack();
+        setMinimumSize(getSize());
+        setLocationRelativeTo(null);
+    }
+
+    public void zeigeMenue() {
+        setTitle("darkIT");
+        setContentPane(menue);
+        revalidate();
+        repaint();
+    }
+
+    private void zeigeSpiel(String name, JPanel spiel) {
+        setTitle("darkIT - " + name);
+        setContentPane(spiel);
+        revalidate();
+        repaint();
+        spiel.requestFocusInWindow();
+    }
+
+    private void zeigeFenster(JFrame spiel) {
+        setVisible(false);
+        spiel.setVisible(true);
+    }
+
+    private void zurueckAusFenster() {
+        zeigeMenue();
+        setVisible(true);
+        toFront();
+    }
+
+    private void startFehler() {
+        zeigeMenue();
+        setVisible(true);
+        JOptionPane.showMessageDialog(this, "Das Spiel konnte leider nicht gestartet werden.",
+                "darkIT", JOptionPane.ERROR_MESSAGE);
+    }
+}

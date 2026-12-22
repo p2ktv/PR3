@@ -1,0 +1,293 @@
+@startuml CatchTheBug_Klassendiagramm
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 12
+hide circle
+skinparam roundCorner 6
+skinparam classBackgroundColor #FCFCF7
+skinparam classHeaderBackgroundColor #E3EED9
+skinparam classBorderColor #5B7A3A
+skinparam classFontStyle bold
+skinparam stereotypeFontSize 10
+skinparam packageBorderColor #5B7A3A
+skinparam packageFontColor #3E5527
+skinparam ArrowColor #444444
+skinparam ArrowFontSize 11
+skinparam titleFontSize 16
+skinparam nodesep 40
+skinparam ranksep 60
+
+title Catch the Bug: Klassendiagramm
+
+package "gui (Oberfläche)" as gui {
+
+  class CatchTheBugPanel <<JPanel>> {
+    - karten: CardLayout
+    - zurueckZurSammlung: Runnable
+    - letzteSchwierigkeit: Schwierigkeit
+    + CatchTheBugPanel(zurueck: Runnable)
+    + zeigeHauptmenue(): void
+    + zeigeSpiel(s: Schwierigkeit): void
+    + zeigeGameOver(punkte: int, bugs: int, daten: int): void
+    + zeigeBestenliste(): void
+    + ergebnisEintragen(name: String, punkte: int): void
+    + beenden(): void
+  }
+
+  class HauptmenuePanel <<JPanel>> {
+    - cbSchwierigkeit: JComboBox<Schwierigkeit>
+    - btnSpielen: JButton
+    - btnRegeln: JButton
+    - btnBestenliste: JButton
+    - lblHighscore: JLabel
+    + HauptmenuePanel(haupt: CatchTheBugPanel)
+    + setHighscore(punkte: int): void
+    - spielenGeklickt(): void
+    - regelnGeklickt(): void
+  }
+
+  class RegelnDialog <<JDialog>> {
+    - lblRegeln: JLabel
+    - btnSchliessen: JButton
+    + RegelnDialog(besitzer: Window)
+  }
+
+  class SpielPanel <<JPanel>> {
+    - timer: Timer
+    - slotButtons: JButton[9]
+    - lblPunkte: JLabel
+    - lblLeben: JLabel
+    - lblZeit: JLabel
+    - btnPause: JButton
+    - btnTon: JButton
+    - btnBeenden: JButton
+    + SpielPanel(haupt: CatchTheBugPanel, sound: SoundPlayer)
+    + starte(s: Schwierigkeit): void
+    + stoppe(): void
+    - taktAusfuehren(): void
+    - slotGeklickt(index: int): void
+    - pauseGeklickt(): void
+    - tonGeklickt(): void
+    - aktualisiereAnzeige(): void
+    + spielstandGeaendert(): void
+    + virusGetroffen(slot: int): void
+    + fehlklick(p: NuetzlichesProgramm): void
+    + crashGestartet(c: CrashEvent): void
+    + crashBeendet(behoben: boolean): void
+    + spielBeendet(punkte: int, bugs: int, daten: int): void
+  }
+
+  class LernFeedbackDialog <<JDialog>> {
+    - lblTitel: JLabel
+    - lblErklaerung: JLabel
+    - btnWeiter: JButton
+    + LernFeedbackDialog(besitzer: Window, p: NuetzlichesProgramm)
+    + anzeigen(): void
+  }
+
+  class CrashOverlay <<JPanel>> {
+    - btnReboot: JButton
+    - lblFehlendeKlicks: JLabel
+    + zeige(c: CrashEvent): void
+    + aktualisiere(c: CrashEvent): void
+    + verstecke(): void
+    - rebootGeklickt(): void
+  }
+
+  class GameOverPanel <<JPanel>> {
+    - lblPunkte: JLabel
+    - lblBugs: JLabel
+    - lblDaten: JLabel
+    - txtName: JTextField
+    - btnEintragen: JButton
+    - btnNochmal: JButton
+    - btnMenue: JButton
+    + GameOverPanel(haupt: CatchTheBugPanel)
+    + zeige(punkte: int, bugs: int, daten: int, qualifiziert: boolean): void
+    - eintragenGeklickt(): void
+    - nochmalGeklickt(): void
+    - menueGeklickt(): void
+  }
+
+  class BestenlistePanel <<JPanel>> {
+    - tabelle: JTable
+    - btnZurueck: JButton
+    + zeige(eintraege: List<BestenlistenEintrag>): void
+  }
+
+  class SoundPlayer {
+    - tonAn: boolean
+    + spielen(datei: String): void
+    + setTonAn(an: boolean): void
+    + istTonAn(): boolean
+  }
+}
+
+package "logik (Spielregeln)" as logik {
+
+  class CatchTheBugSpiel {
+    + {static} SPIELZEIT: int = 60000
+    + {static} START_LEBEN: int = 3
+    - zustand: SpielZustand
+    - schwierigkeit: Schwierigkeit
+    - punkte: int
+    - leben: int
+    - restzeit: int
+    - zeitBisSpawn: int
+    - crashZeitpunkt: int
+    - gefangeneBugs: int
+    - verschonteDaten: int
+    + starteSpiel(s: Schwierigkeit): void
+    + tick(ms: int): void
+    + klickeSlot(index: int): void
+    + bestaetigeFeedback(): void
+    + klickeReboot(): void
+    + pausieren(): void
+    + fortsetzen(): void
+    + setListener(l: SpielListener): void
+    + getPunkte(): int
+    + getLeben(): int
+    + getRestzeit(): int
+    + getZustand(): SpielZustand
+    + getSpielfeld(): Spielfeld
+    - starteCrash(): void
+    - beendeCrash(behoben: boolean): void
+    - beendeSpiel(): void
+  }
+
+  class Spielfeld {
+    + {static} ANZAHL_SLOTS: int = 9
+    - slots: SpielElement[9]
+    - zufall: Random
+    + altern(ms: int): List<SpielElement>
+    + spawneElement(s: Schwierigkeit): void
+    + getElement(index: int): SpielElement
+    + entferne(index: int): void
+    + leeren(): void
+    - anzahlBelegt(): int
+    - erzeugeElement(s: Schwierigkeit): SpielElement
+  }
+
+  abstract class SpielElement <<abstract>> {
+    - name: String
+    - bild: String
+    - verbleibendeZeit: int
+    + SpielElement(name: String, bild: String, anzeigedauer: int)
+    + altern(ms: int): void
+    + istAbgelaufen(): boolean
+    + getName(): String
+    + getBild(): String
+    + {abstract} istSchaedlich(): boolean
+  }
+
+  class Schaedling {
+    - punkte: int
+    + Schaedling(name: String, bild: String, anzeigedauer: int, punkte: int)
+    + istSchaedlich(): boolean
+    + getPunkte(): int
+  }
+
+  class NuetzlichesProgramm {
+    - erklaerung: String
+    + NuetzlichesProgramm(name: String, bild: String, anzeigedauer: int, erklaerung: String)
+    + istSchaedlich(): boolean
+    + getErklaerung(): String
+  }
+
+  class CrashEvent {
+    - benoetigteKlicks: int = 5
+    - klicks: int
+    - restzeit: int = 3000
+    + registriereKlick(): void
+    + altern(ms: int): void
+    + istBehoben(): boolean
+    + istAbgelaufen(): boolean
+    + getFehlendeKlicks(): int
+  }
+
+  interface SpielListener <<interface>> {
+    + spielstandGeaendert(): void
+    + virusGetroffen(slot: int): void
+    + fehlklick(p: NuetzlichesProgramm): void
+    + crashGestartet(c: CrashEvent): void
+    + crashBeendet(behoben: boolean): void
+    + spielBeendet(punkte: int, bugs: int, daten: int): void
+  }
+
+  enum Schwierigkeit <<enum>> {
+    LEICHT
+    MITTEL
+    SCHWER
+    - anzeigedauer: int
+    - spawnIntervall: int
+    - maxGleichzeitig: int
+    - crashMoeglich: boolean
+    + getAnzeigedauer(): int
+    + getSpawnIntervall(): int
+    + getMaxGleichzeitig(): int
+    + istCrashMoeglich(): boolean
+  }
+
+  enum SpielZustand <<enum>> {
+    BEREIT
+    LAEUFT
+    PAUSIERT
+    LERNFEEDBACK
+    CRASH
+    BEENDET
+  }
+
+  class Bestenliste {
+    + {static} MAX_EINTRAEGE: int = 10
+    - datei: Path
+    + laden(): void
+    + istQualifiziert(punkte: int): boolean
+    + eintragen(name: String, punkte: int): boolean
+    + getEintraege(): List<BestenlistenEintrag>
+    + getHighscore(): int
+    - speichern(): boolean
+  }
+
+  class BestenlistenEintrag {
+    - name: String
+    - punkte: int
+    - datum: LocalDate
+    + getName(): String
+    + getPunkte(): int
+    + getDatum(): LocalDate
+    + alsZeile(): String
+    + {static} ausZeile(zeile: String): BestenlistenEintrag
+  }
+}
+
+' ---- gui ----
+CatchTheBugPanel "1" *-- "1" HauptmenuePanel : menue
+CatchTheBugPanel "1" *-- "1" SpielPanel : spiel
+CatchTheBugPanel "1" *-- "1" GameOverPanel : gameOver
+CatchTheBugPanel "1" *-- "1" BestenlistePanel : liste
+CatchTheBugPanel "1" *-- "1" SoundPlayer : sound
+HauptmenuePanel ..> RegelnDialog : erzeugt
+SpielPanel "1" *-- "1" CrashOverlay : overlay
+SpielPanel --> "1" SoundPlayer : nutzt
+SpielPanel ..> LernFeedbackDialog : erzeugt
+
+' ---- gui -> logik ----
+CatchTheBugPanel "1" --> "1" Bestenliste : besitzt
+SpielPanel "1" *-- "1" CatchTheBugSpiel : steuert
+SpielPanel ..|> SpielListener : implementiert
+CrashOverlay --> "1" CatchTheBugSpiel : meldet Klicks
+
+' ---- logik ----
+CatchTheBugSpiel "1" *-- "1" Spielfeld : verwaltet
+CatchTheBugSpiel "1" *-- "0..1" CrashEvent : crash
+CatchTheBugSpiel "1" --> "0..1" SpielListener : benachrichtigt
+CatchTheBugSpiel --> "1" Schwierigkeit
+CatchTheBugSpiel --> "1" SpielZustand
+Spielfeld "1" o-- "0..9" SpielElement : slots
+SpielElement <|-- Schaedling
+SpielElement <|-- NuetzlichesProgramm
+Bestenliste "1" *-- "0..10" BestenlistenEintrag : eintraege
+
+@enduml

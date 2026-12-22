@@ -1,0 +1,336 @@
+@startuml CatchTheBug_Sequenzdiagramm
+
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign left
+skinparam ArrowColor #444444
+skinparam sequenceParticipantBackgroundColor #E3EED9
+skinparam sequenceParticipantBorderColor #5B7A3A
+skinparam sequenceActorBackgroundColor #E3EED9
+skinparam sequenceActorBorderColor #5B7A3A
+skinparam sequenceLifeLineBorderColor #8A9A7A
+skinparam sequenceGroupBorderColor #5B7A3A
+skinparam sequenceGroupHeaderFontColor #3E5527
+skinparam sequenceBoxBorderColor #B5B5B5
+skinparam noteBackgroundColor #FFF8DC
+skinparam noteBorderColor #C8B878
+skinparam titleFontSize 16
+
+title Catch the Bug: Sequenzdiagramm für den gesamten Spielablauf (UC-01 bis UC-05)
+
+autonumber "<b>[00]"
+
+actor Spieler
+box "gui" #F6F6F0
+  participant HauptmenuePanel as menue
+  participant CatchTheBugPanel as haupt
+  participant SpielPanel as spanel
+  participant LernFeedbackDialog as dialog
+  participant CrashOverlay as overlay
+  participant GameOverPanel as gop
+  participant SoundPlayer as sound
+end box
+box "logik" #EDF3F8
+  participant CatchTheBugSpiel as spiel
+  participant Spielfeld as feld
+  participant "element : SpielElement" as elem
+  participant "virus : Schaedling" as virus
+  participant "programm : NuetzlichesProgramm" as prog
+  participant CrashEvent as crash
+  participant Bestenliste as liste
+end box
+
+' =====================================================================
+group UC-01 Spiel starten
+  [-> haupt : Spieler öffnet Catch the Bug in darkIT
+  activate haupt
+  haupt -> liste : laden()
+  activate liste
+  liste --> haupt
+  deactivate liste
+  haupt -> liste : getHighscore()
+  activate liste
+  liste --> haupt : highscore
+  deactivate liste
+  haupt -> menue : setHighscore(highscore)
+  haupt -> haupt : zeigeHauptmenue()
+  deactivate haupt
+
+  opt Spieler will zuerst die Regeln lesen
+    Spieler -> menue : Klick auf "Regeln"
+    activate menue
+    menue -> menue : regelnGeklickt()
+    note right of menue : öffnet den RegelnDialog
+    deactivate menue
+  end
+
+  Spieler -> menue : wählt Schwierigkeit,\nKlick auf "Spielen"
+  activate menue
+  menue -> menue : spielenGeklickt()
+  menue -> haupt : zeigeSpiel(schwierigkeit)
+  activate haupt
+  haupt -> spanel : starte(schwierigkeit)
+  activate spanel
+  spanel -> spiel : starteSpiel(schwierigkeit)
+  activate spiel
+  spiel -> feld : leeren()
+  note right of spiel
+    punkte = 0, leben = 3,
+    restzeit = 60 s,
+    zustand = LAEUFT
+  end note
+  spiel --> spanel
+  deactivate spiel
+  spanel -> spanel : timer.start()
+  spanel --> haupt
+  deactivate spanel
+  haupt --> menue
+  deactivate haupt
+  deactivate menue
+end
+
+' =====================================================================
+group Spielrunde (Timer ruft alle 50 ms auf)
+  loop solange zustand == LAEUFT
+    spanel -> spanel : taktAusfuehren()
+    activate spanel
+    spanel -> spiel : tick(50)
+    activate spiel
+    spiel -> feld : altern(50)
+    activate feld
+    feld -> elem : altern(50)
+    feld -> elem : istAbgelaufen()
+    elem --> feld : abgelaufen
+    note right of feld : abgelaufene Elemente\nwerden aus dem Slot entfernt
+    feld --> spiel : abgelaufene Elemente
+    deactivate feld
+
+    opt zeitBisSpawn <= 0
+      spiel -> feld : spawneElement(schwierigkeit)
+      activate feld
+      feld -> feld : erzeugeElement(schwierigkeit)
+      feld -> elem : <<create>>\nVirus, Trojaner, Phishing,\nFirewall, Antivirus oder Daten
+      deactivate feld
+    end
+
+    spiel -> spanel : spielstandGeaendert()
+    spanel -> spanel : aktualisiereAnzeige()
+    deactivate spiel
+    deactivate spanel
+  end
+end
+
+' =====================================================================
+group UC-02 Virus zerschlagen / UC-03 Lern-Feedback
+  Spieler -> spanel : Klick auf ein Loch (Slot i)
+  activate spanel
+  spanel -> spanel : slotGeklickt(i)
+  spanel -> spiel : klickeSlot(i)
+  activate spiel
+  spiel -> feld : getElement(i)
+  activate feld
+  feld --> spiel : element
+  deactivate feld
+
+  alt Slot ist leer
+    note right of spiel : es passiert nichts
+
+  else element vorhanden
+    spiel -> elem : istSchaedlich()
+    activate elem
+    elem --> spiel : schaedlich
+    deactivate elem
+
+    alt schaedlich == true, element ist ein Schaedling (UC-02)
+      spiel -> virus : getPunkte()
+      activate virus
+      virus --> spiel : punkte
+      deactivate virus
+      spiel -> feld : entferne(i)
+      note right of spiel : punkte erhöhen,\ngefangeneBugs + 1
+      spiel -> spanel : virusGetroffen(i)
+      spanel -> sound : spielen("treffer.wav")
+      spiel -> spanel : spielstandGeaendert()
+
+    else schaedlich == false, element ist ein NuetzlichesProgramm (UC-03)
+      spiel -> feld : entferne(i)
+      note right of spiel : leben - 1,\nzustand = LERNFEEDBACK
+      spiel -> spanel : fehlklick(programm)
+      spanel -> sound : spielen("fehler.wav")
+      create dialog
+      spanel -> dialog : new LernFeedbackDialog(fenster, programm)
+      spanel -> dialog : anzeigen()
+      activate dialog
+      dialog -> prog : getName()
+      dialog -> prog : getErklaerung()
+      Spieler -> dialog : liest die Erklärung,\nKlick auf "Weiter"
+      dialog --> spanel
+      deactivate dialog
+      spanel -> spiel : bestaetigeFeedback()
+      note right of spiel
+        leben > 0: zustand = LAEUFT
+        leben == 0: weiter bei UC-05
+      end note
+    end
+  end
+  spiel --> spanel
+  deactivate spiel
+  deactivate spanel
+end
+
+' =====================================================================
+group UC-04 System-Crash beheben (nur Level SCHWER)
+  spanel -> spiel : tick(50)
+  activate spiel
+  opt schwierigkeit.istCrashMoeglich() und Crash-Zeitpunkt erreicht
+    spiel -> spiel : starteCrash()
+    spiel -> feld : leeren()
+    create crash
+    spiel -> crash : new CrashEvent()
+    note right of spiel : zustand = CRASH,\ndie Spielzeit steht still
+    spiel -> spanel : crashGestartet(crash)
+    activate spanel
+    spanel -> sound : spielen("crash.wav")
+    spanel -> overlay : zeige(crash)
+    deactivate spanel
+    deactivate spiel
+
+    loop bis der Crash behoben ist oder 3 Sekunden um sind
+      alt Spieler klickt
+        Spieler -> overlay : Klick auf "Reboot"
+        activate overlay
+        overlay -> overlay : rebootGeklickt()
+        overlay -> spiel : klickeReboot()
+        activate spiel
+        spiel -> crash : registriereKlick()
+        spiel --> overlay
+        deactivate spiel
+        overlay -> overlay : aktualisiere(crash)
+        overlay -> crash : getFehlendeKlicks()
+        crash --> overlay : rest
+        deactivate overlay
+      else Timer läuft weiter
+        spanel -> spiel : tick(50)
+        activate spiel
+        spiel -> crash : altern(50)
+        deactivate spiel
+      end
+    end
+
+    activate spiel
+    spiel -> crash : istBehoben()
+    crash --> spiel : behoben
+    alt behoben == true (5 Klicks geschafft)
+      spiel -> spiel : beendeCrash(true)
+      note right of spiel : punkte + 50 Bonus,\nzustand = LAEUFT
+      spiel -> spanel : crashBeendet(true)
+      activate spanel
+      spanel -> overlay : verstecke()
+      spanel -> sound : spielen("bonus.wav")
+      deactivate spanel
+    else Zeit abgelaufen
+      spiel -> spiel : beendeCrash(false)
+      note right of spiel : leben - 1,\nzustand = LAEUFT
+      spiel -> spanel : crashBeendet(false)
+      activate spanel
+      spanel -> overlay : verstecke()
+      deactivate spanel
+    end
+    destroy crash
+  end
+  deactivate spiel
+end
+
+' =====================================================================
+group Bedienleiste während des Spiels
+  alt Klick auf "Pause"
+    Spieler -> spanel : Klick auf "Pause"
+    activate spanel
+    spanel -> spanel : pauseGeklickt()
+    spanel -> spiel : pausieren()
+    note right of spiel : zustand = PAUSIERT,\nzweiter Klick ruft fortsetzen() auf
+    deactivate spanel
+  else Klick auf "Ton"
+    Spieler -> spanel : Klick auf "Ton"
+    activate spanel
+    spanel -> spanel : tonGeklickt()
+    spanel -> sound : setTonAn(!sound.istTonAn())
+    deactivate spanel
+  else Klick auf "Spiel beenden"
+    Spieler -> haupt : Klick auf "Spiel beenden"
+    activate haupt
+    haupt -> haupt : beenden()
+    haupt -> spanel : stoppe()
+    note right of haupt : zurück zur darkIT-Sammlung
+    deactivate haupt
+  end
+end
+
+' =====================================================================
+group UC-05 Spielende und Bestenliste
+  activate spiel
+  note right of spiel
+    restzeit == 0 (aus tick())
+    oder leben == 0 (aus UC-03 / UC-04)
+  end note
+  spiel -> spiel : beendeSpiel()
+  note right of spiel : zustand = BEENDET
+  spiel -> spanel : spielBeendet(punkte, bugs, daten)
+  activate spanel
+  spanel -> spanel : stoppe()
+  spanel -> sound : spielen("spielende.wav")
+  spanel -> haupt : zeigeGameOver(punkte, bugs, daten)
+  activate haupt
+  haupt -> liste : istQualifiziert(punkte)
+  activate liste
+  liste --> haupt : qualifiziert
+  deactivate liste
+  haupt -> gop : zeige(punkte, bugs, daten, qualifiziert)
+  deactivate haupt
+  deactivate spanel
+  deactivate spiel
+
+  alt qualifiziert und Spieler trägt sich ein
+    Spieler -> gop : Name eingeben,\nKlick auf "Eintragen"
+    activate gop
+    gop -> gop : eintragenGeklickt()
+    gop -> haupt : ergebnisEintragen(name, punkte)
+    activate haupt
+    haupt -> liste : eintragen(name, punkte)
+    activate liste
+    note right of liste
+      leerer Name wird "Unbekannt",
+      höchstens 15 Zeichen,
+      nur die besten 10 bleiben
+    end note
+    liste -> liste : speichern()
+    alt Datei konnte geschrieben werden
+      liste --> haupt : true
+    else Fehler beim Schreiben
+      liste --> haupt : false
+      note right of haupt : Hinweis an den Spieler,\ndas Spiel läuft normal weiter
+    end
+    deactivate liste
+    haupt -> haupt : zeigeBestenliste()
+    deactivate haupt
+    deactivate gop
+
+  else Klick auf "Nochmal spielen"
+    Spieler -> gop : Klick auf "Nochmal spielen"
+    activate gop
+    gop -> gop : nochmalGeklickt()
+    gop -> haupt : zeigeSpiel(letzteSchwierigkeit)
+    note right of haupt : weiter wie bei UC-01
+    deactivate gop
+
+  else Klick auf "Hauptmenü"
+    Spieler -> gop : Klick auf "Hauptmenü"
+    activate gop
+    gop -> gop : menueGeklickt()
+    gop -> haupt : zeigeHauptmenue()
+    deactivate gop
+  end
+end
+
+@enduml

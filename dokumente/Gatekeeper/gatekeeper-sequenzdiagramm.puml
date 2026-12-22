@@ -1,0 +1,37 @@
+@startuml
+title Gatekeeper - Sequenzdiagramm 1: Hauptmenü, Einstellungen und Spielstart
+hide footbox
+autonumber
+
+actor Spieler
+participant "darkIT-Host" as Host
+participant "GatekeeperPanel" as Panel
+participant "GameWindow" as Window
+participant "MainMenuView" as Menu
+participant "GameController" as Controller
+participant "GameRound" as Round
+
+Host -> Panel: GatekeeperPanel(onExit)
+Panel -> Window: display(mainMenuView)
+Window --> Spieler: Hauptmenü anzeigen
+
+Spieler -> Menu: startNewGame()
+Menu -> Controller: showScreen(STAGE_SELECTION)
+Controller -> Window: display(stageSelectionView)
+Window --> Spieler: Spielstufe auswählen
+Spieler -> Window: Spielstufe wählen
+Window -> Controller: startNewRound(stage)
+create Round
+Controller -> Round: GameRound(stage) / frischer Zustand
+Controller -> Window: display(gameView)
+Window --> Spieler: Spielansicht anzeigen
+
+note over Host, Panel
+    darkIT bettet GatekeeperPanel als JPanel ein.
+    Der Host stellt onExit als Rückruf zu seinem Menü bereit.
+    Zum erneuten Start öffnet der Host Gatekeeper erneut;
+    eine neue Runde beginnt mit frischem Zustand.
+    Für lokale Tests umschließt LocalGameLauncher
+    das Panel mit einem JFrame.
+end note
+@enduml
