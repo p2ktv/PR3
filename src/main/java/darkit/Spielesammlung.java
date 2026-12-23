@@ -21,24 +21,30 @@ public class Spielesammlung extends JFrame {
 
         menue.spielHinzufuegen("Catch the Bug",
                 "Klicke Viren und Trojaner weg. Aber lass deine eigenen Dateien in Ruhe!",
+                "bilder/catchthebug.png",
                 () -> zeigeSpiel("Catch the Bug", new CatchTheBugPanel(this::zeigeMenue)));
         menue.spielHinzufuegen("Chat-Guard",
                 "Sicher chatten, Mobbing stoppen und Phishing abwehren.",
+                "bilder/chatguard.png",
                 () -> zeigeFenster(new ChatGuardWindow(this::zurueckAusFenster)));
         menue.spielHinzufuegen("Cyber Slicer",
                 "Zerschneide Schadsoftware mit der Maus, aber verschone die Schutzprogramme!",
+                "bilder/cyberslicer.png",
                 () -> zeigeSpiel("Cyber Slicer", new UI(new GameLogic(), this::zeigeMenue)));
         menue.spielHinzufuegen("Gatekeeper",
                 "Kontrolliere die Tickets am Stadion und lass keine gefälschten Tickets durch.",
+                "bilder/gatekeeper.png",
                 () -> zeigeSpiel("Gatekeeper", new GatekeeperPanel(this::zeigeMenue)));
         menue.spielHinzufuegen("Geheimschrift-Labor",
                 "Lerne mit der Caesar-Scheibe, wie Geheimschrift funktioniert.",
+                "bilder/geheimschrift.png",
                 () -> {
                     setVisible(false);
                     GeheimschriftLabor.starten(this::zurueckAusFenster);
                 });
         menue.spielHinzufuegen("Passwort Catcher",
                 "Fange die sicheren Passwörter und weiche den schwachen aus.",
+                "bilder/passwortcatcher.png",
                 () -> zeigeFenster(new GameWindow(this::zurueckAusFenster)));
         menue.setBeendenAktion(() -> System.exit(0));
         menue.setFehlerAktion(this::startFehler);
