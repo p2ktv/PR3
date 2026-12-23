@@ -17,6 +17,8 @@
 \usepackage{float}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{tabularx}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -513,35 +515,38 @@ eigenen Erklärungstext im Popup.
 \end{itemize}
 
 \section{KI-Protokoll}\label{sec:ki}
-Hier steht, wofür ich KI-Werkzeuge benutzt habe, was ich davon übernommen habe und wie ich
-die Ergebnisse geprüft habe.
+Bei Catch the Bug habe ich für die Bilder, die Sounds und die Diagramme das KI-Werkzeug Claude
+von Anthropic benutzt, genauer das Modell Claude Opus 5.5 über Claude Code. Die Tabelle zeigt, was ich eingegeben habe, was ich davon übernommen oder
+angepasst habe und wie ich die Ergebnisse kontrolliert habe.
 
-\textbf{Werkzeug:} Claude (Anthropic)
-
-\subsection*{Eintrag 1: Bilder}
-\begin{tabular}{@{}>{\bfseries}p{3.3cm}p{11.6cm}@{}}
-Datum & Dezember 2026 \\
-Eingabe & Erstelle einfache, eigene Bilder für Catch the Bug: Virus, Trojaner, Phishing-Link,
-Firewall, Virenscanner, Datei, Loch, Treffer, Crash, Logo, Hammer-Cursor und Herzen. Die Farben
-sollen ungefähr zum GUI-Prototyp passen. \\
-Ergebnis & Ein Python-Skript mit Pillow, das die 13 PNG-Bilder aus einfachen Formen zeichnet
-(\texttt{doku/bilder\_und\_sounds.py}). \\
-Übernommen & Alle 13 Bilder. Beim Treffer-Bild habe ich das Plus-Zeichen entfernen lassen, weil
-es neben der Punkteanzeige überflüssig war. \\
-Geprüft & Jedes Bild einzeln angeschaut, im Spiel in der richtigen Größe getestet und die Farben
-mit dem GUI-Prototyp verglichen. \\
-\end{tabular}
-
-\subsection*{Eintrag 2: Sounds}
-\begin{tabular}{@{}>{\bfseries}p{3.3cm}p{11.6cm}@{}}
-Datum & Dezember 2026 \\
-Eingabe & Erstelle fünf kurze Soundeffekte für Treffer, Fehler, System-Crash, Spielende und
-Reboot. \\
-Ergebnis & Das gleiche Skript erzeugt fünf WAV-Dateien (22{,}05\,kHz, 16\,Bit, mono) aus
-einfachen Tönen und Rauschen. \\
-Übernommen & Alle fünf Sounds ohne Änderungen. \\
-Geprüft & Alle Dateien lassen sich in Java als \texttt{Clip} laden und werden an der richtigen
-Stelle im Spiel abgespielt. Fehlt eine Datei, läuft das Spiel ohne Ton weiter. \\
-\end{tabular}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} Y Y Y}
+\toprule
+\textbf{Bereich} & \textbf{Eingabe} & \textbf{Übernommen / angepasst} & \textbf{Kontrolle} \\
+\midrule
+Grafiken &
+Einfache, eigene Bilder für Virus, Trojaner, Phishing-Link, Firewall, Virenscanner, Datei, Loch,
+Treffer, Crash, Logo, Hammer-Cursor und Herzen. Die Farben sollen zum GUI-Prototyp passen. &
+13 PNG-Bilder, gezeichnet von einem Python-Skript mit Pillow
+(\texttt{bilder\_und\_} \texttt{sounds.py} im Ordner \texttt{doku}). Beim Treffer-Bild wurde das Plus-Zeichen entfernt. &
+Jedes Bild einzeln und im laufenden Spiel angeschaut, Größe und Farben mit dem GUI-Prototyp
+verglichen. \\ \addlinespace[6pt]
+Sounds &
+Fünf kurze Soundeffekte für Treffer, Fehler, System-Crash, Spielende und Reboot. &
+Fünf WAV-Dateien (22{,}05\,kHz, 16\,Bit, mono) aus demselben Skript, ohne Änderungen
+übernommen. &
+Im laufenden Spiel an der passenden Stelle getestet. Alle Dateien werden von Java als
+\texttt{Clip} geladen, ohne Datei läuft das Spiel ohne Ton weiter. \\ \addlinespace[6pt]
+Diagramme &
+Klassen und Spielablauf aus dem Spielkonzept als PlantUML-Diagramme darstellen. &
+Klassendiagramm und Sequenzdiagramm als \texttt{.puml}-Dateien. Namen und Abläufe wurden an mein
+Konzept angepasst. &
+Die erzeugten Diagramme angeschaut und mit den Use Cases und dem fertigen Code verglichen. \\
+\bottomrule
+\end{tabularx}
+\caption{Einsatz von KI-Werkzeugen bei Catch the Bug}
+\end{table}
 
 \end{document}
