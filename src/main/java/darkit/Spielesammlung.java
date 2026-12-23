@@ -1,8 +1,12 @@
 package darkit;
 
+import Logic.GameLogic;
+import UI.UI;
 import catcher.gui.GameWindow;
 import catchthebug.gui.CatchTheBugPanel;
+import chat_guard.gui.ChatGuardWindow;
 import de.gatekeeper.app.GatekeeperPanel;
+import geheimschrift.GeheimschriftLabor;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -18,9 +22,21 @@ public class Spielesammlung extends JFrame {
         menue.spielHinzufuegen("Catch the Bug",
                 "Klicke Viren und Trojaner weg. Aber lass deine eigenen Dateien in Ruhe!",
                 () -> zeigeSpiel("Catch the Bug", new CatchTheBugPanel(this::zeigeMenue)));
+        menue.spielHinzufuegen("Chat-Guard",
+                "Sicher chatten, Mobbing stoppen und Phishing abwehren.",
+                () -> zeigeFenster(new ChatGuardWindow(this::zurueckAusFenster)));
+        menue.spielHinzufuegen("Cyber Slicer",
+                "Zerschneide Schadsoftware mit der Maus, aber verschone die Schutzprogramme!",
+                () -> zeigeSpiel("Cyber Slicer", new UI(new GameLogic(), this::zeigeMenue)));
         menue.spielHinzufuegen("Gatekeeper",
                 "Kontrolliere die Tickets am Stadion und lass keine gefälschten Tickets durch.",
                 () -> zeigeSpiel("Gatekeeper", new GatekeeperPanel(this::zeigeMenue)));
+        menue.spielHinzufuegen("Geheimschrift-Labor",
+                "Lerne mit der Caesar-Scheibe, wie Geheimschrift funktioniert.",
+                () -> {
+                    setVisible(false);
+                    GeheimschriftLabor.starten(this::zurueckAusFenster);
+                });
         menue.spielHinzufuegen("Passwort Catcher",
                 "Fange die sicheren Passwörter und weiche den schwachen aus.",
                 () -> zeigeFenster(new GameWindow(this::zurueckAusFenster)));
